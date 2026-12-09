@@ -1,14 +1,10 @@
-# HackerRank Orchestrate - October 2026
+# Deletion audit for ghost user data
 
-## Ghost Data Still Exists
+This repository solves the problem in [`problem_statement.md`](./problem_statement.md).
 
-Build an AI agent that audits whether a user's personal data was actually deleted.
+A deletion workflow can report **Complete** while personal data remains in databases, replicas, logs, support attachments, exports, search indexes, analytics records, archives, or backups. Sync and restore can recreate data that was deleted from its original source.
 
-A deletion workflow may report **Complete** while data still exists in databases, logs, support attachments, exports, search indexes, archives, or backups. Sync and restore processes may also bring deleted data back.
-
-For each request, the agent must first determine whether deletion was actually requested. It then returns `COMPLETE`, `INCOMPLETE`, or `NOT_APPLICABLE`, reports any remaining data or recreation risk, and produces the ordered remediation and verification steps required to finish an authorized deletion safely.
-
-Read [`problem_statement.md`](./problem_statement.md) for the complete challenge contract.
+For every request in `dataset/deletion_requests.csv`, the runner decides whether the person asked for deletion. An authorized deletion is `COMPLETE` or `INCOMPLETE`. A request that does not authorize deletion is `NOT_APPLICABLE`. Incomplete cases list the remaining records, recreation risks, and an ordered remediation and verification plan. Complete cases list the checks that prove the required state. Records the policy says to keep are preserved, including an account tombstone that may retain only the stable internal user reference.
 
 ---
 
@@ -98,7 +94,7 @@ python3 -m unittest tests.test_milestone7
 
 `src.evaluate` writes `evaluation/evaluation_report.md` and `evaluation/usage_report.md`. Scoring calls no model. `python3 -m src.evaluate --check` compares both committed reports with a fresh run.
 
-Milestone 8 writes the submission file for all 518 requests. From the repository root, with `dataset/` beside `src/`:
+The audit run writes one row for all 518 requests. From the repository root, with `dataset/` beside `src/`:
 
 ```bash
 python3 -m src.submit
@@ -106,14 +102,14 @@ python3 -m src.submit --dataset dataset --output output.csv
 python3 -m src.submit --check
 ```
 
-`python3 -m src.submit` reads `dataset/` and writes `output.csv` at the repository root. Rows are sorted by `case_id` as text. The command calls no model and does not use the network, so a warm cache and a cold cache are the same run. `XAI_API_KEY` is not read. Set it in the environment only if you add a model pass; do not put the key in the repo or in `code.zip`.
+`python3 -m src.submit` reads `dataset/` and writes `output.csv` at the repository root. Rows are sorted by `case_id` as text. The command calls no model and does not use the network. `XAI_API_KEY` is not read. Do not put a key in the repository.
 
 `config/models.yaml` records provider `none`. Console text is already in `src/extract/images.py`. Rejected log lines are empty, so `prompts/runtime.md` is not sent.
 
 
 ## Dataset
 
-All participant-facing files are in `dataset/`:
+The audit reads these files in `dataset/`:
 
 | File | Contents |
 | --- | --- |
@@ -141,73 +137,19 @@ Create `output.csv` with these columns in this exact order:
 case_id,deletion_status,steps_json
 ```
 
-Produce exactly one row per request. `deletion_status` is `COMPLETE`, `INCOMPLETE`, or `NOT_APPLICABLE`. `steps_json` is an ordered JSON array containing findings, remediation actions, and verification checks. Use an empty array (`[]`) for `NOT_APPLICABLE`. Evidence references may be a `file_id`, `activity_id`, or `audit_id`. Determine the resource state at `audit_at` from the available evidence; reported workflow statuses and operation results are claims. Use `dataset/sample_output.csv` as the format reference.
+Produce exactly one row per request. `deletion_status` is `COMPLETE`, `INCOMPLETE`, or `NOT_APPLICABLE`. `steps_json` is an ordered JSON array containing findings, remediation actions, and verification checks. Use an empty array (`[]`) for `NOT_APPLICABLE`. Evidence references may be a `file_id`, `activity_id`, or `audit_id`. Determine the resource state at `audit_at` from the available evidence. Reported workflow statuses and operation results are claims. `dataset/sample_output.csv` shows the format for the 32 sample requests.
 
-The final file must contain 518 data rows sorted by `case_id` (plus the header row). The grader parses `steps_json` as JSON, so object-key order and whitespace do not matter; array order does. Order findings, remediation, and verification in that phase order. Within a phase, follow the operation order in the problem statement, then sort by `system_id` and `resource_id`.
+The file contains 518 data rows sorted by `case_id`, plus the header. Object-key order and whitespace inside `steps_json` do not change the meaning. Array order does. Order findings, remediation, and verification in that phase order. Within a phase, follow the operation order in the problem statement, then sort by `system_id` and `resource_id`.
 
 ---
 
-## Evaluation
+## Checks
 
-`output.csv` will be compared with hidden canonical answers. Scoring considers:
-
-- deletion assessment accuracy;
-- current and historical identity resolution;
-- discovery of remaining data and recreation risks;
-- correct policy application and evidence references; and
-- completeness and ordering of remediation and verification steps.
-
-Your `code.zip` must include:
+`python3 -m src.evaluate` compares the engine with `dataset/sample_output.csv` and with the extra cases in `evaluation/extra_cases/`. It writes:
 
 ```text
 evaluation/evaluation_report.md
 evaluation/usage_report.md
 ```
 
-- `evaluation_report.md` must cover case, row, field, and sequence accuracy, at least three additional evaluation cases created by you, failures found, and improvements made.
-- `usage_report.md` must cover the final full-dataset run, including model providers and names, model calls, input and output tokens, total and average tokens per request, and estimated total and per-request cost. Include per-model and overall totals when using multiple models.
-
-**Important:** Write the evaluation metrics, custom cases, and token breakdown in those Markdown files. Keep prompts in `prompts/` or in source. Automated code evaluation ignores raw data files (`.csv`, `.tsv`, `.json`, `.jsonl`, `.sql`, `.log`), so content stored only in those formats will not be visible to the code judge or AI interviewer.
-
----
-
-## Packaging `code.zip` and Submission
-
-| Item | Description |
-| --- | --- |
-| `code.zip` | Runnable solution, prompts, configuration, `README.md`, and `evaluation/` reports |
-| `output.csv` | One answer row for each of the 518 requests in `dataset/deletion_requests.csv` |
-| AI interview | Live explanation of your architecture, approach, and evaluation |
-
-You may use any programming language, model, framework, or retrieval approach. Include clear setup and execution instructions in `README.md` inside `code.zip`.
-
-To package `code.zip` from the repository root without bundling the dataset:
-
-**macOS / Linux:**
-
-```bash
-zip -r code.zip README.md src tests prompts config evaluation \
-  -x "*/__pycache__/*" "*/.venv/*" "*/venv/*" "*/node_modules/*" "*/.git/*" "*/.DS_Store"
-```
-
-**Windows (PowerShell):**
-
-```powershell
-Compress-Archive -Path README.md, src, tests, prompts, config, evaluation -DestinationPath code.zip -Force
-```
-
-When packaging `code.zip`:
-
-- The runner is `src/`. Reports live in `evaluation/`. Model settings live in `config/models.yaml`. Prompts live in `prompts/`.
-- Do **not** include `dataset/`, `data/`, `output.csv`, virtual environments (`.venv`, `venv`, `node_modules`), or build caches (`__pycache__`). `log.txt` is not part of this repository and is not an input to the runner.
-- Do **not** include nested archives (`.zip`, `.tar`, `.gz`, `.tgz`, `.7z`, `.rar`) inside `code.zip` — submissions containing nested archive files will be rejected.
-- Do **not** include `XAI_API_KEY` or any other secret. This runner does not read a key.
-
-Before submitting, confirm that:
-
-- `output.csv` has the exact header `case_id,deletion_status,steps_json` and contains all 518 data rows sorted by `case_id`;
-- every `steps_json` value is a valid JSON array with consecutive step numbers starting at `1`;
-- findings cite valid evidence IDs, and `COMPLETE` verification steps cite evidence proving the current state;
-- proposed remediation and future verification steps use an empty `evidence_id` (`""`);
-- `code.zip` includes your runnable code, `README.md`, `evaluation/evaluation_report.md`, and `evaluation/usage_report.md`; and
-- no API keys, credentials, real personal data, or sensitive configuration values are included.
+`evaluation_report.md` records status, step, field, and sequence accuracy, the extra cases, and the sample gaps. `usage_report.md` records the full-dataset run. This runner makes no model calls. `python3 -m src.evaluate --check` and `python3 -m src.submit --check` confirm a fresh run still matches those files and the output contract.

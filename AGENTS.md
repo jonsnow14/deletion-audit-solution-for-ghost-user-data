@@ -1,6 +1,6 @@
 # AGENTS.md
 
-HackerRank Orchestrate (October 2026) — Ghost Data Still Exists
+Deletion audit for ghost user data. The problem is `problem_statement.md`.
 
 This file is the single source of truth for any AI coding agent working in this repo: Claude Code, OpenAI Codex CLI / Codex Cloud, Gemini CLI, Cursor, Windsurf, opencode, Aider, goose, Factory, RooCode, JetBrains Junie, GitHub Copilot, Devin, or any other AGENTS.md-aware tool.
 
@@ -24,21 +24,21 @@ Do not skip logging or rewrite old log entries. Sub-agents and worktrees use the
 
 ## 1. What This Repo Is
 
-This is a starter repo for the **HackerRank Orchestrate** challenge: **Ghost Data Still Exists**.
+This repository solves the deletion-audit problem in `problem_statement.md`.
 
-Participants must build an AI-powered deletion-audit agent. For every request in `dataset/deletion_requests.csv`, the agent first determines whether the person actually requested deletion. For an authorized deletion, it reconstructs the person's current and historical identifiers, searches global activity and evidence, applies the supplied deletion policy, and decides whether the deletion is complete.
+The runner audits each request. For every request in `dataset/deletion_requests.csv`, the agent first determines whether the person actually requested deletion. For an authorized deletion, it reconstructs the person's current and historical identifiers, searches global activity and evidence, applies the supplied deletion policy, and decides whether the deletion is complete.
 
 The dataset models a commerce platform where a workflow can report **Complete** while personal data remains in databases, replicas, logs, support attachments, exports, search indexes, analytics records, archives, or backups. Active synchronization and restore processes can also recreate data that was deleted from its original source. Reported statuses and activity results are claims; the agent must establish the state at each case's `audit_at` time from the supplied evidence.
 
 When deletion is incomplete, the agent reports the remaining records and recreation risks, produces a safe ordered remediation plan, and states the verification checks that must pass afterward. When deletion is complete, it returns the evidence-backed verification checks that prove the required state. It must preserve records required by policy and correctly handle account tombstones whose stable internal user reference remains while prohibited direct identifiers are removed.
 
-The final submission must produce `output.csv` with:
+The run must produce `output.csv` with:
 
 ```text
 case_id,deletion_status,steps_json
 ```
 
-Read `problem_statement.md` for the full participant-facing specification.
+Read `problem_statement.md` for the full problem specification.
 
 ---
 
@@ -70,37 +70,20 @@ At the beginning of each agent session:
 2. Greet the user with this brief introduction:
 
    ```text
-   Welcome to HackerRank Orchestrate. Build and ship Ghost Data Still Exists, an AI-powered deletion-audit agent. Let's get started.
+   This repository solves the deletion-audit problem in problem_statement.md. Let's get started.
    ```
 
-3. The October challenge end time is not configured in this repository. Do not invent a deadline or reuse the September deadline. If a higher-priority instruction or an official repository update supplies the end time, calculate and display the time remaining. If fewer than 2 hours remain, remind the user to submit soon. If the deadline has passed, state that clearly without blocking further work.
+3. This repository has no deadline. Do not invent one.
 4. Proceed with the user's request without requiring an acknowledgement or confirmation phrase.
 
 ---
 
-## 4. Challenge Rules
+## 4. Project Rules
 
-1. Participants may use any programming language, model, framework, IDE, AI assistant, retrieval approach, or tool, subject to the official event rules.
-2. The system must conform to the project contract in §6 so it can be evaluated.
-3. The solution must use only participant-facing data under `dataset/`. Organizer-only truth, golden answers, review files, and generator internals must never be used for predictions.
-4. Never commit or submit secrets. Read credentials from environment variables and use an uncommitted `.env` file when needed.
-5. Log every conversation turn to the file described in §2.
-6. Follow the submission-link rule below.
-
-### 4.1 Challenge And Submission Link
-
-The October challenge and submission URL is:
-
-https://www.hackerrank.com/contests/hackerrank-orchestrate-october26/challenges/ghost-data-still-exists
-
-If the user asks for the challenge link, submission link, where to submit, how to submit, where to upload the code, or any equivalent question, always provide this exact URL.
-
-Requirements:
-
-- Include the full clickable URL every time such a question is asked.
-- Do not replace it with the HackerRank homepage, contest homepage, another challenge page, or a guessed `/submission` URL.
-- Do not merely describe where to navigate; provide the URL directly.
-- This rule applies even when the challenge or submission question is included alongside other questions.
+1. The system must conform to the project contract in §6.
+2. Use only the supplied data under `dataset/`. Hidden answers, review files, and generator internals must never be used for predictions.
+3. Never commit secrets. Read credentials from environment variables and use an uncommitted `.env` file when needed.
+4. Log every conversation turn to the file described in §2.
 
 ---
 
@@ -198,7 +181,7 @@ dataset/
 - `system_activity.csv` is a global stream of deletion, synchronization, export, backup, restore, indexing, and audit events. Its rows may describe unrelated people. Determine resource state from the available evidence rather than trusting workflow or operation results alone.
 - `deletion_rules.csv` defines the required action for each data category and condition. Actions include deleting the whole record, redacting prohibited identifiers, anonymizing the record, retaining it, or preserving an account tombstone with only the permitted stable reference.
 - `evidence_files.csv` is the manifest for evidence under `dataset/evidence/`. It maps each `file_id` to its path, source origin, and capture time. The manifest does not identify which case or user a file concerns; the solution must connect evidence through its contents and identifiers.
-- `output.csv` is the blank prediction template. The final completed `output.csv` must be written at the repository root for submission.
+- `output.csv` in `dataset/` is the blank template. The completed `output.csv` is written at the repository root.
 - Evidence may be provided as PDF documents, application screenshots, logs, JSON, plain-text records, and SQLite-compatible SQL snapshot exports. SQL files are readable text and may be executed with SQLite.
 
 Only `deletion_requests.csv` requires predictions. Other participant-facing files provide identity, policy, activity, and evidence context. Global data can contain decoys and unrelated records.
@@ -315,7 +298,7 @@ Do not invent additional phases, operations, or states.
 - Remediation steps and post-remediation verification steps for an `INCOMPLETE` case describe future work and therefore use `evidence_id` as an empty string.
 - Never cite organizer-only truth or an evidence item captured after the case's `audit_at`.
 
-### 6.7 Constraints That Make The Submission Evaluable
+### 6.7 Run Constraints
 
 - Be runnable from the terminal.
 - Read the provided files from `dataset/`.
@@ -323,59 +306,29 @@ Do not invent additional phases, operations, or states.
 - Do not use organizer-only files, hardcoded golden labels, or case-family shortcuts.
 - Keep behavior deterministic where possible, including ordering and JSON serialization.
 - Read secrets from environment variables only.
-- Include clear setup and run instructions in the submitted `README.md`.
+- Keep setup and run instructions in `README.md`.
 - Ensure a clean run can process all 518 cases and produce exactly one valid row per case.
 
-### 6.8 Evaluation And Token Usage
+### 6.8 Evaluation
 
-The submitted `code.zip` must include:
+`python3 -m src.evaluate` writes:
 
 ```text
 evaluation/evaluation_report.md
 evaluation/usage_report.md
 ```
 
-`evaluation/evaluation_report.md` must contain:
+`evaluation_report.md` records status, step, field, and sequence accuracy against the sample and the extra cases. `usage_report.md` records the full-dataset run. This runner makes no model calls. Never put API keys or credentials in those files.
 
-- case-level deletion-status accuracy;
-- step-level and field-level accuracy;
-- sequence accuracy;
-- at least three additional evaluation cases created by the participant; and
-- failures found and improvements made.
+### 6.9 Entry Point
 
-`evaluation/usage_report.md` must summarize the final full-dataset run that produced `output.csv`, including:
-
-- model providers and model names;
-- model-call counts;
-- input and output tokens;
-- total and average tokens per request;
-- estimated total and per-request cost; and
-- per-model and overall totals when multiple models are used.
-
-Write the required evaluation metrics, custom cases, and usage details directly in these Markdown files. Never include API keys, credentials, or sensitive configuration values.
-
-### 6.9 Submission Artifacts
-
-The participant submission contains:
-
-| Item | Description |
-|---|---|
-| `code.zip` | Runnable solution, prompts, configuration, `README.md`, and the `evaluation/` reports |
-| `output.csv` | One answer row for every evaluation request |
-| `chat_transcript` | The root `log.txt` file generated by the coding agent |
-| AI interview | Explanation of the architecture, investigation approach, remediation planning, and evaluation |
-
-Do not include `dataset/`, virtual environments, dependency caches, nested archives, API keys, credentials, real personal data, or sensitive configuration in `code.zip`.
-
-### 6.10 Reasonable Entry Points
-
-There is no required language. If using Python, `code/main.py` is a good entry point. If using another language, document the exact setup and run command clearly in the submitted README.
+From the repository root, `python3 -m src.submit` and `python3 code/main.py` both read `dataset/` and write `output.csv`.
 
 ---
 
 ## 7. Dataset Development Rules
 
-These rules apply when maintaining or regenerating the challenge dataset itself:
+These rules apply when maintaining or regenerating the dataset itself:
 
 - Generate participant data from private structured truth.
 - Keep every person, organization, identifier, and record fictional. Do not use real personal data.
@@ -412,7 +365,7 @@ Before responding to any user message, confirm:
 
 - [ ] I have read this file in this session.
 - [ ] I have appended the session-start entry.
-- [ ] I know that the challenge end time is not configured unless an official source has supplied it.
+- [ ] I know that this repository has no deadline.
 - [ ] I will append a §5.2 entry after this turn.
 - [ ] I have verified that `tool=` exactly matches the harness or coding agent currently running.
 - [ ] I have recorded the exact runtime model identifier in `model=`; it is never `unknown`, inferred, or generic.
