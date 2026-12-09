@@ -1,10 +1,15 @@
-"""Parser for the four PDF evidence files via pdftotext, with pdfplumber fallback."""
+"""Parser for the PDF evidence files.
+
+Page text is decoded with the standard library. The evidence PDFs store
+each page as ASCII85 plus Flate, and the visible strings are PDF literals.
+No Poppler binary and no third-party package is required.
+"""
 
 from __future__ import annotations
 
+import base64
 import re
-import shutil
-import subprocess
+import zlib
 from pathlib import Path
 
 from src.extract.common import (
@@ -62,23 +67,105 @@ def parse_pdf_file(extract: FileExtract, path: Path) -> None:
         )
 
 
+_STREAM = re.compile(rb"stream\r?\n")
+_LENGTH = re.compile(rb"/Length\s+(\d+)\s*>>\s*$", re.S)
+_FILTER = re.compile(rb"/([A-Za-z0-9]+Decode)")
+_TEXT_OP = re.compile(
+    r"\bq\b|\bQ\b|1 0 0 1 ([0-9.]+) ([0-9.]+) cm|\(((?:\\.|[^\\)])*)\)\s*Tj"
+)
+
+
 def read_pdf_text(path: Path) -> str:
-    pdftotext = shutil.which("pdftotext")
-    if pdftotext:
-        result = subprocess.run(
-            [pdftotext, "-layout", str(path), "-"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return result.stdout
-    try:
-        import pdfplumber
-    except ImportError:
-        return ""
-    with pdfplumber.open(str(path)) as doc:
-        return "\n".join(page.extract_text() or "" for page in doc.pages)
+    data = path.read_bytes()
+    pages = [_page_lines(stream) for stream in _text_streams(data)]
+    return "\n".join(line for page in pages for line in page)
+
+
+def _text_streams(data: bytes) -> list[bytes]:
+    streams: list[bytes] = []
+    for match in _STREAM.finditer(data):
+        header = data[max(0, match.start() - 500) : match.start()]
+        length_match = _LENGTH.search(header)
+        if length_match is None:
+            continue
+        blob = data[match.end() : match.end() + int(length_match.group(1))]
+        try:
+            decoded = _decode_stream(blob, _FILTER.findall(header))
+        except (ValueError, zlib.error):
+            continue
+        if b") Tj" in decoded or b")Tj" in decoded:
+            streams.append(decoded)
+    return streams
+
+
+def _decode_stream(blob: bytes, filters: list[bytes]) -> bytes:
+    decoded = blob
+    for name in filters:
+        if name == b"ASCII85Decode":
+            decoded = base64.a85decode(decoded, adobe=True)
+        elif name == b"FlateDecode":
+            decoded = zlib.decompress(decoded)
+        else:
+            raise ValueError(f"unsupported PDF filter {name.decode('ascii', 'replace')}")
+    return decoded
+
+
+def _page_lines(stream: bytes) -> list[str]:
+    content = stream.decode("latin-1")
+    placed: dict[float, list[tuple[float, str]]] = {}
+    tx = 0.0
+    ty = 0.0
+    saved: list[tuple[float, float]] = []
+    for match in _TEXT_OP.finditer(content):
+        token = match.group(0)
+        if token == "q":
+            saved.append((tx, ty))
+            continue
+        if token == "Q":
+            tx, ty = saved.pop() if saved else (0.0, 0.0)
+            continue
+        if match.group(1) is not None:
+            tx += float(match.group(1))
+            ty += float(match.group(2))
+            continue
+        placed.setdefault(round(ty, 1), []).append((tx, _unescape(match.group(3))))
+    lines: list[str] = []
+    for y_key in sorted(placed, reverse=True):
+        parts = [text for _x, text in sorted(placed[y_key]) if text]
+        if parts:
+            lines.append(" ".join(parts))
+    return lines
+
+
+def _unescape(value: str) -> str:
+    out: list[str] = []
+    index = 0
+    while index < len(value):
+        char = value[index]
+        if char != "\\" or index + 1 >= len(value):
+            out.append(char)
+            index += 1
+            continue
+        nxt = value[index + 1]
+        named = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f", "(": "(", ")": ")", "\\": "\\"}
+        if nxt in named:
+            out.append(named[nxt])
+            index += 2
+            continue
+        if nxt.isdigit():
+            octal = nxt
+            index += 2
+            for _ in range(2):
+                if index < len(value) and value[index].isdigit():
+                    octal += value[index]
+                    index += 1
+                else:
+                    break
+            out.append(chr(int(octal, 8)))
+            continue
+        out.append(nxt)
+        index += 2
+    return "".join(out)
 
 
 def _parse_legal_register(extract: FileExtract, text: str) -> None:
