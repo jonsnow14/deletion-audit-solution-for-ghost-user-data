@@ -1,0 +1,8 @@
+# The deletion-audit run does not call a model.
+# python3 -m src.submit reads dataset/ and writes output.csv with no network.
+provider: none
+models: []
+runtime_model_calls: 0
+notes: >
+  Console readings are stored in src/extract/images.py.
+  The log parser rejects nothing, so no extraction prompt is sent.

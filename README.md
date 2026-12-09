@@ -39,6 +39,83 @@ python3 code/main.py
 
 The blank template at `dataset/output.csv` is provided as a reference. Your final generated file for submission must be the root-level `output.csv`.
 
+## Deletion-audit warehouse
+
+Milestone 1 loads the nine CSVs under `dataset/` into SQLite and checks them against the vocabulary in `src/dictionary.py`. That module is the shared name list for systems, resource prefixes, event types, evidence origins, and the ten non-deletion requests.
+
+From the repository root:
+
+```bash
+python3 -m src.ingest
+python3 -m unittest tests.test_milestone1
+```
+
+`src.ingest` writes `data/warehouse.sqlite` and refreshes `data/warehouse_profile.md`. The command fails when a sample `system_id` or `resource_id` is undefined, or when the non-deletion rows are not exactly `case_533` through `case_542`. `python3 -m src.ingest --check` compares the committed profile with a fresh read and does not write the database.
+
+Milestone 2 parses every structured evidence file once into an observation cache. JSON, SQL, handover text, PDFs, and logs are covered. The eleven PNG consoles are skipped until milestone 6. Rejected log lines, if any, are the model backlog.
+
+```bash
+python3 -m src.extract
+python3 -m unittest tests.test_milestone2
+```
+
+`src.extract` writes `data/observations.sqlite`, `data/observations.jsonl`, and refreshes `data/extract_report.md`. `python3 -m src.extract --check` compares the committed report with a fresh parse and does not write the cache.
+
+Milestone 3 builds the identity graph from current and historical identifiers, then links each sample request to resources by explicit keys, deletion-worker clusters, and a guarded padded-account fallback.
+
+```bash
+python3 -m src.link
+python3 -m unittest tests.test_milestone3
+```
+
+`src.link` writes `data/link_report.md`. The linked set for each sample case must cover the resources in `dataset/sample_output.csv` and must not add a resource that would create an extra step. `python3 -m src.link --check` compares the committed report with a fresh link run.
+
+Milestone 4 reduces each linked resource to its state at `audit_at`, applies `deletion_rules.csv`, and emits candidate lifecycle steps. Array order and evidence ids are finalized in milestone 5.
+
+```bash
+python3 -m src.policy
+python3 -m unittest tests.test_milestone4
+```
+
+`src.policy` writes `data/policy_report.md`. For each sample case the multiset of `(phase, operation, system_id, resource_id, state)` matches `dataset/sample_output.csv`. `python3 -m src.policy --check` compares the committed report with a fresh run.
+
+Milestone 5 sorts those steps and chooses evidence ids. Findings and complete-case verifications cite the latest in-scope file. Remediation and post-remediation verification use an empty evidence id.
+
+```bash
+python3 -m src.planner
+python3 -m unittest tests.test_milestone5
+```
+
+`src.planner` writes `data/plan_report.md`. Parsed sample steps match `dataset/sample_output.csv` except `audit_record_6645` and `audit_record_5569`, which are not in the participant evidence. `python3 -m src.planner --check` compares the committed report with a fresh run.
+
+Milestone 6 reads the 11 console screenshots as mention observations at each file's `captured_at`. A console is a filtered screen, so it does not prove that another resource is absent. The security console shows `audit_record_001` through `audit_record_006` for `user_03`. It does not show `audit_record_6645` or `audit_record_5569`. Rejected log lines remain empty, so there is no log-residue model pass.
+
+```bash
+python3 -m src.extract
+python3 -m unittest tests.test_milestone6
+```
+
+Milestone 7 scores the public sample and four extra cases with the same engine. The extra cases live in `evaluation/extra_cases/dataset/` and do not change the 518 requests.
+
+```bash
+python3 -m src.evaluate
+python3 -m unittest tests.test_milestone7
+```
+
+`src.evaluate` writes `evaluation/evaluation_report.md` and `evaluation/usage_report.md`. Scoring calls no model. `python3 -m src.evaluate --check` compares both committed reports with a fresh run.
+
+Milestone 8 writes the submission file for all 518 requests. From the repository root, with `dataset/` beside `src/`:
+
+```bash
+python3 -m src.submit
+python3 -m src.submit --dataset dataset --output output.csv
+python3 -m src.submit --check
+```
+
+`python3 -m src.submit` reads `dataset/` and writes `output.csv` at the repository root. Rows are sorted by `case_id` as text. The command calls no model and does not use the network, so a warm cache and a cold cache are the same run. `XAI_API_KEY` is not read. Set it in the environment only if you add a model pass; do not put the key in the repo or in `code.zip`.
+
+`config/models.yaml` records provider `none`. Console text is already in `src/extract/images.py`. Rejected log lines are empty, so `prompts/runtime.md` is not sent.
+
 
 ## Dataset
 
@@ -89,14 +166,14 @@ The final file must contain 518 data rows sorted by `case_id` (plus the header r
 Your `code.zip` must include:
 
 ```text
-code/evaluation/evaluation_report.md
-code/evaluation/usage_report.md
+evaluation/evaluation_report.md
+evaluation/usage_report.md
 ```
 
 - `evaluation_report.md` must cover case, row, field, and sequence accuracy, at least three additional evaluation cases created by you, failures found, and improvements made.
 - `usage_report.md` must cover the final full-dataset run, including model providers and names, model calls, input and output tokens, total and average tokens per request, and estimated total and per-request cost. Include per-model and overall totals when using multiple models.
 
-**Important:** Place `evaluation_report.md` and `usage_report.md` inside `code/evaluation/` (matching `code/evaluation/main.py` in this starter layout), write your complete evaluation metrics, custom evaluation test cases, and token/cost breakdowns directly inside those Markdown files, and keep prompts in source code or Markdown files. Automated code evaluation ignores raw data files (`.csv`, `.tsv`, `.json`, `.jsonl`, `.sql`, `.log`), so content stored only in those formats will not be visible to the code judge or AI interviewer.
+**Important:** Write the evaluation metrics, custom cases, and token breakdown in those Markdown files. Keep prompts in `prompts/` or in source. Automated code evaluation ignores raw data files (`.csv`, `.tsv`, `.json`, `.jsonl`, `.sql`, `.log`), so content stored only in those formats will not be visible to the code judge or AI interviewer.
 
 ---
 
@@ -131,20 +208,22 @@ To package `code.zip` from the repository root without bundling the dataset:
 **macOS / Linux:**
 
 ```bash
-zip -r code.zip README.md code -x "*/__pycache__/*" "*/.venv/*" "*/venv/*" "*/node_modules/*" "*/.git/*" "*/.DS_Store"
+zip -r code.zip README.md src tests prompts config evaluation \
+  -x "*/__pycache__/*" "*/.venv/*" "*/venv/*" "*/node_modules/*" "*/.git/*" "*/.DS_Store"
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-Compress-Archive -Path README.md, code -DestinationPath code.zip -Force
+Compress-Archive -Path README.md, src, tests, prompts, config, evaluation -DestinationPath code.zip -Force
 ```
 
 When packaging `code.zip`:
 
-- Keep your evaluation reports in `code/evaluation/` so they are bundled automatically with `code` (or add `evaluation` to the archive command above if you placed them in a top-level `evaluation/` directory).
-- Do **not** include `dataset/`, virtual environments (`.venv`, `venv`, `node_modules`), or build caches (`__pycache__`). On Windows, keep `.venv` at the repository root (outside `code/`) and remove any `code/__pycache__` folders before running `Compress-Archive`.
+- The runner is `src/`. Reports live in `evaluation/`. Model settings live in `config/models.yaml`. Prompts live in `prompts/`.
+- Do **not** include `dataset/`, `data/`, `output.csv`, `log.txt`, virtual environments (`.venv`, `venv`, `node_modules`), or build caches (`__pycache__`).
 - Do **not** include nested archives (`.zip`, `.tar`, `.gz`, `.tgz`, `.7z`, `.rar`) inside `code.zip` — submissions containing nested archive files will be rejected.
+- Do **not** include `XAI_API_KEY` or any other secret. This runner does not read a key.
 
 Before submitting, confirm that:
 
@@ -152,6 +231,6 @@ Before submitting, confirm that:
 - every `steps_json` value is a valid JSON array with consecutive step numbers starting at `1`;
 - findings cite valid evidence IDs, and `COMPLETE` verification steps cite evidence proving the current state;
 - proposed remediation and future verification steps use an empty `evidence_id` (`""`);
-- `code.zip` includes your runnable code, `README.md`, `code/evaluation/evaluation_report.md`, and `code/evaluation/usage_report.md`;
+- `code.zip` includes your runnable code, `README.md`, `evaluation/evaluation_report.md`, and `evaluation/usage_report.md`;
 - `log.txt` follows the `AGENTS.md` turn format and is uploaded to the `chat_transcript` slot; and
 - no API keys, credentials, real personal data, or sensitive configuration values are included.

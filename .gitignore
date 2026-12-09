@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/warehouse.sqlite
+data/observations.sqlite
+data/observations.jsonl
+
+.grok/
+
+# Submission uploads and local session files. Not part of the source tree.
+/output.csv
+/code.zip
+/log.txt
+/roadmap.md
+/agents/

@@ -1,0 +1,5 @@
+case_id,email,requested_at,reported_status,reported_at,audit_at,request_text
+extra_01,hana.vogel.old@example.com,2026-08-01T00:00:00Z,PARTIALLY_COMPLETE,2026-08-02T00:00:00Z,2026-10-01T00:00:00Z,Please delete my account and erase the personal data stored under my old email address.
+extra_02,jonas.keller@example.com,2026-08-01T00:00:00Z,PARTIALLY_COMPLETE,2026-08-02T00:00:00Z,2026-10-01T00:00:00Z,I request deletion of my account and personal data.
+extra_03,mina.okonkwo@example.com,2026-08-01T00:00:00Z,NOT_STARTED,2026-08-02T00:00:00Z,2026-10-01T00:00:00Z,"Can you tell me what personal information you hold about me? This is an information request, not a request to erase it."
+extra_04,leila.berg@example.com,2026-08-01T00:00:00Z,COMPLETE,2026-08-02T00:00:00Z,2026-10-01T00:00:00Z,"Please delete my account and all personal data, and block any restore."

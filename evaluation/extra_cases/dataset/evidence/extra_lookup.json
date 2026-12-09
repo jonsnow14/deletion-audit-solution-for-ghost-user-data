@@ -1,0 +1,80 @@
+{
+  "exported_at": "2026-09-01T00:00:00Z",
+  "records": [
+    {
+      "system": "account_service",
+      "resource_id": "account_901",
+      "result": "NOT_FOUND",
+      "user_id": "user_901",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "search_service",
+      "resource_id": "search_901",
+      "result": "FOUND",
+      "email_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "account_service",
+      "resource_id": "account_902",
+      "result": "NOT_FOUND",
+      "user_id": "user_902",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "identity_service",
+      "resource_id": "tombstone_902",
+      "result": "IDENTIFIABLE",
+      "user_id": "user_902",
+      "email": "jonas.keller@example.com",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "integration_service",
+      "resource_id": "data_flow_902",
+      "result": "ACTIVE",
+      "email": "jonas.keller@example.com",
+      "flow_enabled": true,
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "security_service",
+      "resource_id": "audit_record_902",
+      "result": "FOUND",
+      "user_id": "user_902",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "account_service",
+      "resource_id": "account_903",
+      "result": "FOUND",
+      "user_id": "user_903",
+      "email": "mina.okonkwo@example.com",
+      "name": "Mina Okonkwo",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "account_service",
+      "resource_id": "account_904",
+      "result": "NOT_FOUND",
+      "user_id": "user_904",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "security_service",
+      "resource_id": "audit_record_904",
+      "result": "FOUND",
+      "user_id": "user_904",
+      "recorded_at": "2026-09-01T00:00:00Z"
+    },
+    {
+      "system": "backup_service",
+      "resource_id": "backup_904",
+      "result": "BLOCKED",
+      "user_id": "user_904",
+      "restore_allowed": false,
+      "recorded_at": "2026-09-01T00:00:00Z"
+    }
+  ]
+}
