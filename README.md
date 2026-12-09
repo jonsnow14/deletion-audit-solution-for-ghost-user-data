@@ -17,8 +17,8 @@ Read [`problem_statement.md`](./problem_statement.md) for the complete challenge
 Clone the `solution` branch and move into the project directory:
 
 ```bash
-git clone --branch solution https://github.com/jonsnow14/hackerrank-orchestrate-october26.git
-cd hackerrank-orchestrate-october26
+git clone --branch solution https://github.com/jonsnow14/deletion-audit-solution-for-ghost-user-data.git
+cd deletion-audit-solution-for-ghost-user-data
 ```
 
 Python 3 and its standard library are enough. PDF evidence is decoded in process. The runner does not use Poppler, `pdftotext`, or a third-party package, and it does not read or write `log.txt`.
